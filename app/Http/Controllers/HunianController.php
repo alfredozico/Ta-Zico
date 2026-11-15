@@ -46,6 +46,7 @@ class HunianController extends Controller
             'image'      => $property->image ? Storage::url($property->image) : null,
             'facilities' => $property->rooms->pluck('facilities')->flatten()->filter()->unique()->values(),
             'rooms'      => $property->rooms->map(fn ($r) => [
+                'id'        => $r->id,
                 'name'      => $r->name,
                 'available' => $r->status === 'Tersedia',
             ])->values(),

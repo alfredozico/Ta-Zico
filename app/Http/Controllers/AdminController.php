@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Property;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -31,7 +33,33 @@ class AdminController extends Controller
             'admin'   => User::where('role', 'Admin')->count(),
         ];
 
-        return view('admin', compact('users', 'stats'));
+       return view('admin-pengguna', compact('users', 'stats'));
+    }
+
+    public function store(Request $request)
+    {
+        // Samakan format nomor HP: hapus spasi dan tanda -
+        $request->merge([
+            'phone' => preg_replace('/[\s-]/', '', (string) $request->phone),
+        ]);
+
+        $data = $request->validate([
+            'name'     => 'required|string|min:2|max:255',
+            'email'    => 'required|email|max:255|unique:users,email',
+            'role'     => 'required|in:Penyewa,Pemilik,Admin',
+            'phone'    => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->input('role') !== 'Admin'),
+                'regex:/^(\+62|62|0)8\d{7,11}$/',
+            ],
+            'password' => 'required|min:8|confirmed',
+        ]);
+
+        $data['phone'] = $data['phone'] ?: null; // Admin boleh tanpa nomor HP
+
+        User::create($data); // password otomatis di-hash oleh model User
+
+        return redirect()->route('admin')->with('status', 'Akun "' . $data['name'] . '" berhasil ditambahkan.');
     }
 
     public function destroy(User $user)
@@ -58,7 +86,7 @@ class AdminController extends Controller
                 DB::table('sessions')->where('user_id', $user->id)->delete();
             }
 
-            // Properti dan kamar ikut terhapus otomatis (cascade di database)
+            // Properti, kamar, dan pesanan ikut terhapus otomatis (cascade di database)
             $user->delete();
         });
 

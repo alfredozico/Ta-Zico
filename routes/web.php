@@ -2,13 +2,15 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HunianController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\RoomController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\HomeController;
 
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Login, register, logout
 Route::get('/login', fn () => view('login'))->name('login');
@@ -29,6 +31,10 @@ Route::post('/lupa-password', [PasswordResetController::class, 'update'])
 Route::middleware(['auth', 'role:Penyewa'])->group(function () {
     Route::get('/cari-hunian', [HunianController::class, 'index'])->name('cari-hunian');
     Route::get('/hunian/{property}', [HunianController::class, 'show'])->name('detail');
+
+    Route::get('/hunian/{property}/pesan', [BookingController::class, 'create'])->name('pesan');
+    Route::post('/hunian/{property}/pesan', [BookingController::class, 'store'])->name('pesan.store');
+    Route::get('/pesanan/{booking}/pembayaran', [BookingController::class, 'payment'])->name('pembayaran');
 });
 
 // Hanya Pemilik
@@ -47,5 +53,6 @@ Route::middleware(['auth', 'role:Pemilik'])->group(function () {
 // Hanya Admin
 Route::middleware(['auth', 'role:Admin'])->group(function () {
     Route::get('/admin', [AdminController::class, 'index'])->name('admin');
+    Route::post('/admin/pengguna', [AdminController::class, 'store'])->name('admin.pengguna.store');
     Route::delete('/admin/pengguna/{user}', [AdminController::class, 'destroy'])->name('admin.pengguna.destroy');
 });

@@ -348,10 +348,12 @@
 
   // Pesan sekarang
   document.getElementById("book-btn").addEventListener("click", () => {
-    const r = rooms[selected];
-    if (!r) return showToast("Hubungi pemilik untuk memesan hunian ini");
-    showToast(r.available ? `Pesanan untuk ${r.name} dibuat` : `${r.name} sudah terisi`);
-  });
+  const r = rooms[selected];
+  if (r && !r.available) return showToast(`${r.name} sudah terisi`);
+  let url = @json(route('pesan', $hunian['id']));
+  if (r) url += "?kamar=" + r.id;
+  window.location.href = url;
+});
 
   updateRoom();
 </script>
